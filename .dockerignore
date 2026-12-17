@@ -7,3 +7,6 @@
 uploads
 generated
 **/__pycache__
+**/test-results
+**/playwright-report
+**/dist-demo

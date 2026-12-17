@@ -9,3 +9,6 @@ uploads/*
 generated/*
 !.gitkeep
 *.log
+test-results/
+playwright-report/
+dist-demo/
