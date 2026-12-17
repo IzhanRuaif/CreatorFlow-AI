@@ -19,4 +19,11 @@ jobs:
       - run: |
           echo JWT_SECRET=$(openssl rand -hex 32) > .env
           echo POSTGRES_PASSWORD=$(openssl rand -hex 24) >> .env
-          docker compose build
+          docker compose up --build --wait -d
+          curl -fsS --retry 15 --retry-all-errors --retry-delay 2 http://127.0.0.1:8080/api/health
+      - working-directory: client
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test workspace.spec.mjs
+      - if: always()
+        run: docker compose down
