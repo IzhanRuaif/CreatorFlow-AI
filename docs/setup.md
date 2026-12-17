@@ -2,7 +2,11 @@
 
 Mohammed Izhan · Integrated M.Tech Software Engineering, VIT Vellore
 
-Create blog ideas, LinkedIn posts, product descriptions and emails. Each account has a private history and a PDF library. Questions search one document at a time. Each question stands alone.
+Create blog ideas, LinkedIn posts, product descriptions and emails. Each account has a private history and a PDF library. Upload each file separately, select a primary PDF and check up to three additional documents. Single-file Gemini requests include the last three exchanges for follow-up questions. Multi-file requests stand alone. When embeddings fail, Gemini can still use local keyword matches. When generation fails, the app falls back to labeled English templates or source passages.
+
+## Browser tests
+
+Use an isolated Compose project with an empty GEMINI_API_KEY and port 8080 available. Run docker compose -p creatorflowcheck up -d --build --wait from the root, then run npx playwright test workspace.spec.mjs from client with Chrome installed. The test uses a randomly generated account, two synthetic PDFs and a local template. It checks downloads, multi-file results, history filters, deletion and mobile widths. Run docker compose -p creatorflowcheck down from the root to release the port. Test data remains in the isolated volumes.
 
 ## Run the prepared Windows workspace
 
