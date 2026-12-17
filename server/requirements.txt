@@ -1,0 +1,16 @@
+fastapi
+uvicorn
+python-multipart
+SQLAlchemy>=2
+alembic
+psycopg[binary]
+PyJWT
+argon2-cffi
+email-validator
+pypdf
+langchain-text-splitters
+faiss-cpu
+google-genai
+python-dotenv
+httpx
+pytest
