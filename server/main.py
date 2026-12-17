@@ -5,6 +5,7 @@ import uuid
 from typing import Literal
 
 import jwt
+from sqlalchemy import text
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from fastapi import FastAPI, Depends, HTTPException, UploadFile
@@ -41,6 +42,11 @@ class Registration(Credentials, Profile):
 
 class Question(BaseModel):
     prompt: Prompt
+    language: Literal["English", "Hindi", "Tamil", "Telugu", "Spanish", "French", "German", "Arabic"] = "English"
+
+
+class Chat(Question):
+    additional: list[str] = Field(default_factory=list, max_length=3)
 
 
 class Draft(Question):
@@ -147,7 +153,7 @@ def save(db, user, kind, prompt, result, document=None):
 
 @app.post("/api/generate")
 def generate(data: Draft, user=Depends(current), db=Depends(session)):
-    instruction = f"Write polished {data.kind} in a {data.tone} tone. Return only plain text. "
+    instruction = f"Write polished {data.kind} in a {data.tone} tone. Write in {data.language}. Return only plain text. "
     instruction += "Give five distinct angles with titles and hooks." if data.kind == "Blog ideas" else "Include no preamble. Avoid unsupported claims."
     result = None
     if os.getenv("GEMINI_API_KEY"):
@@ -156,6 +162,8 @@ def generate(data: Draft, user=Depends(current), db=Depends(session)):
         except HTTPException:
             pass
     if not result:
+        if data.language != "English":
+            raise HTTPException(503, "Translation requires Gemini. Select English for local templates.")
         result = service.template(data.kind, data.prompt, data.tone)
     return save(db, user, data.kind, data.prompt, result)
 
@@ -170,8 +178,33 @@ def download(doc: str, user=Depends(current), db=Depends(session)):
 
 
 @app.post("/api/documents/{doc}/chat")
-def ask(doc: str, data: Question, user=Depends(current), db=Depends(session)):
-    item = db.query(Document).filter_by(id=doc, owner=user.id).first()
-    if not item:
+def ask(doc: str, data: Chat, user=Depends(current), db=Depends(session)):
+    ids = list(dict.fromkeys([doc, *data.additional]))
+    owned = db.query(Document).filter(Document.owner == user.id, Document.id.in_(ids)).all()
+    if len(owned) != len(ids):
         raise HTTPException(404, "Document unavailable.")
-    return save(db, user, item.name, data.prompt, provider(service.answer, doc, data.prompt), doc)
+    documents = sorted(owned, key=lambda item: ids.index(item.id))
+    kind = " + ".join(item.name for item in documents)
+    history = []
+    if len(ids) == 1:
+        recent = db.query(Entry).filter_by(owner=user.id, document=doc, kind=kind).order_by(
+            Entry.id.desc()).limit(3).all()
+        history = [(row.prompt[:600], row.result[:1200]) for row in reversed(recent)]
+    result = provider(service.answer, documents, data.prompt, data.language, history)
+    return save(db, user, kind, data.prompt, result, doc)
+
+
+@app.delete("/api/history/{entry_id}")
+def remove_entry(entry_id: int, user=Depends(current), db=Depends(session)):
+    entry = db.query(Entry).filter_by(owner=user.id, id=entry_id).first()
+    if not entry:
+        raise HTTPException(404, "Entry unavailable.")
+    db.delete(entry)
+    db.commit()
+    return {"deleted": entry_id}
+
+
+@app.get("/api/health")
+def health(db=Depends(session)):
+    db.execute(text("SELECT 1"))
+    return {"status": "ok"}

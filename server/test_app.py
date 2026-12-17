@@ -64,8 +64,16 @@ def test_workspace(tmp_path, monkeypatch):
             assert "Page 1 · Mars is red" in c.post(url, json={"prompt":"What color is Mars?"}).json()["result"]
             assert "No matching" in c.post(url, json={"prompt":"Saturn"}).json()["result"]
             assert len(c.get("/api/history").json()) == 6
+            entry_id = c.get("/api/history").json()[0]["id"]
+            assert c.post(url, json={"prompt":"Mars", "additional":["missing"]}).status_code == 404
+            assert c.post(url, json={"prompt":"Mars", "additional":["x"]*4}).status_code == 422
             monkeypatch.setenv("GEMINI_API_KEY", "mock")
-            assert "Mars is red" in c.post(url, json={"prompt":"Color?"}).json()["result"]
+            result = c.post(url, json={"prompt":"Color?"}).json()["result"]
+            assert "Mars is red" in result and "Sources" in result
+            assert c.get("/api/health").json()["status"] == "ok"
         else:
+            assert c.delete(f"/api/history/{entry_id}").status_code == 404
+            other = c.post("/api/documents", files={"file":("other.pdf", pdf())}).json()["id"]
+            assert c.post(f"/api/documents/{other}/chat", json={"prompt":"Mars", "additional":[doc]}).status_code == 404
             assert c.get(f"/api/documents/{doc}/download").status_code == 404
             assert c.post(url, json={"prompt":"Color?"}).status_code == 404
