@@ -1,5 +1,9 @@
 # 🚀 CreatorFlow AI
 
+> **Run locally** · [Setup and testing](docs/setup.md) · [Deployment notes](docs/deployment.md)
+>
+> Local mode supports PDF uploads, page-numbered keyword search and draft templates. Gemini powers generative writing and semantic answers when configured. The default development database is SQLite. Docker Compose uses PostgreSQL. Cloud deployment is manual.
+
 **CreatorFlow AI** is a full-stack AI-powered content creation platform that enables users to generate high-quality content, interact with uploaded PDF documents using Retrieval-Augmented Generation (RAG), and manage their AI-generated content through a modern web interface.
 
 The project demonstrates the integration of modern web development with Generative AI technologies, showcasing full-stack application development, secure authentication, vector search, and cloud-ready deployment.
